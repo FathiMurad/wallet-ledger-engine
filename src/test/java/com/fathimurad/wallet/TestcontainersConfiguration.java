@@ -6,17 +6,12 @@ import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Shared Testcontainers configuration providing a PostgreSQL 16 instance
- * wired automatically into Spring Boot via {@link ServiceConnection}.
+ * Shared Testcontainers setup that starts PostgreSQL 16 for tests.
+ * Spring connects to it automatically via {@link ServiceConnection}.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-    /**
-     * Creates and manages a PostgreSQL 16 container for integration tests.
-     *
-     * @return configured {@link PostgreSQLContainer} instance
-     */
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
