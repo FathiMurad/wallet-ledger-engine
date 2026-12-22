@@ -23,11 +23,24 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
 
+      - name: Warm up Maven wrapper
+        run: |
+          for i in 1 2 3; do
+            if ./mvnw -B -ntp -v; then
+              exit 0
+            fi
+            echo "Maven wrapper download failed (attempt $i/3); retrying in 10s..."
+            if [ "$i" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+          exit 1
+
       - name: Run Maven verify
-        run: ./mvnw -B verify
+        run: ./mvnw -B -ntp verify
