@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.TimeZone;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,19 @@ class WalletLedgerEngineApplicationTests {
 
         assertRoleHasNoElevatedPrivileges("ledger_owner");
     }
+
+    @Test
+    void jvmAndDatabaseUseUtcTimezone() throws SQLException {
+        assertEquals("UTC", TimeZone.getDefault().getID());
+
+        try (Connection connection = dataSource.getConnection();
+             Statement statement = connection.createStatement();
+             ResultSet rs = statement.executeQuery("SELECT current_setting('TimeZone')")) {
+            assertTrue(rs.next());
+            assertEquals("UTC", rs.getString(1));
+        }
+    }
+
 
     private void assertRoleHasNoElevatedPrivileges(String roleName) throws SQLException {
         String sql = """
