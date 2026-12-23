@@ -1,10 +1,8 @@
 package com.fathimurad.wallet;
 
-import java.time.Clock;
 import java.util.TimeZone;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.context.annotation.Bean;
 
 /**
  * Main entry point for the Wallet Ledger Engine app.
@@ -21,13 +19,5 @@ public class WalletLedgerEngineApplication {
 
         // 2. Start the app
         SpringApplication.run(WalletLedgerEngineApplication.class, args);
-    }
-
-    /**
-     * Default UTC clock bean so services can inject it and tests can replace it.
-     */
-    @Bean
-    public Clock clock() {
-        return Clock.systemUTC();
     }
 }
