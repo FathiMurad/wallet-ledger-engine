@@ -41,4 +41,5 @@ SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), :'app_us
 
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 SELECT format('GRANT USAGE ON SCHEMA public TO %I', :'app_user') \gexec
+SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC', :'owner_user') \gexec
 EOSQL
