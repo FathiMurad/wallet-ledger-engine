@@ -65,17 +65,56 @@ class WalletLedgerEngineApplicationTests {
     }
 
     @Test
-    void jvmAndDatabaseUseUtcTimezone() throws SQLException {
+    void jvmUsesUtcTimezone() {
         assertEquals("UTC", TimeZone.getDefault().getID());
-
-        try (Connection connection = dataSource.getConnection();
-             Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery("SELECT current_setting('TimeZone')")) {
-            assertTrue(rs.next());
-            assertEquals("UTC", rs.getString(1));
-        }
     }
 
+    @Test
+    void databaseDefaultTimeZoneIsConfiguredAsUtc() throws SQLException {
+        assertQueryIsTrue("""
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM pg_db_role_setting s, unnest(s.setconfig) AS cfg
+                    WHERE s.setdatabase = (SELECT oid FROM pg_database WHERE datname = current_database())
+                      AND s.setrole = 0
+                      AND lower(cfg) = 'timezone=utc'
+                )
+                """);
+    }
+
+    @Test
+    void privilegeMatrixMatchesLeastPrivilegeDesign() throws SQLException {
+        assertQueryIsTrue("SELECT has_schema_privilege('ledger_app', 'public', 'USAGE')");
+        assertQueryIsTrue("SELECT NOT has_schema_privilege('ledger_app', 'public', 'CREATE')");
+        assertQueryIsTrue("SELECT has_database_privilege('ledger_app', current_database(), 'CONNECT')");
+        assertQueryIsTrue("SELECT NOT has_database_privilege('ledger_app', current_database(), 'TEMPORARY')");
+        assertQueryIsTrue("SELECT has_schema_privilege('ledger_owner', 'public', 'CREATE')");
+    }
+
+    @Test
+    void functionsCreatedByOwnerAreNotExecutableByPublicByDefault() throws SQLException {
+        assertQueryIsTrue("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_default_acl
+                    WHERE defaclrole = 'ledger_owner'::regrole
+                      AND defaclobjtype = 'f'
+                      AND defaclnamespace = 0)
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_default_acl d, unnest(d.defaclacl) AS a
+                    WHERE d.defaclrole = 'ledger_owner'::regrole
+                      AND d.defaclobjtype = 'f'
+                      AND a::text LIKE '=%')
+                """);
+    }
+
+    private void assertQueryIsTrue(String sql) throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+             Statement statement = connection.createStatement();
+             ResultSet rs = statement.executeQuery(sql)) {
+            assertTrue(rs.next());
+            assertTrue(rs.getBoolean(1), sql);
+        }
+    }
 
     private void assertRoleHasNoElevatedPrivileges(String roleName) throws SQLException {
         String sql = """
